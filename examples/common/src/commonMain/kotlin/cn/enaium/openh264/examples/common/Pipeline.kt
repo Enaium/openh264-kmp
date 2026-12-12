@@ -274,7 +274,8 @@ private class EncodeDecodeLoop {
     private var lastDecoded: I420Frame? = null
 
     private fun openEncoder(width: Int, height: Int): PlatformEncoder {
-        val selected = createPlatformEncoder(PlatformCodecKind.HEVC, width, height)
+        // OpenH264 decodes H.264, so the platform encoder must produce AVC.
+        val selected = createPlatformEncoder(PlatformCodecKind.AVC, width, height)
             ?: X264PlatformEncoder(width, height)
         encoder = selected
         return selected
