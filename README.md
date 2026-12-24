@@ -11,7 +11,7 @@ OpenH264's assembly kernels are disabled: the portable C/C++ implementation
 runs everywhere, which keeps a single code path across x86, ARM, Android,
 MinGW and WebAssembly.
 
-Binding version: **1.0.1-fixed.2.7.0** (OpenH264 `2.7.0`, decoder API `20700`).
+Binding version: **1.0.2-fixed.2.7.0** (OpenH264 `2.7.0`, decoder API `20700`).
 
 ## Supported targets
 
@@ -59,7 +59,7 @@ This build is decoder-only and 8-bit. It outputs 4:2:0 (I420) pictures.
 
 ```kotlin
 dependencies {
-    implementation("cn.enaium.openh264:openh264-kmp:1.0.1-fixed.2.7.0")
+    implementation("cn.enaium.openh264:openh264-kmp:1.0.2-fixed.2.7.0")
 }
 ```
 
@@ -113,7 +113,7 @@ libyuv, MediaCodec and most upload paths expect.
 
 `OpenH264.libraryVersion`, `libraryVersionPacked` and `apiBuild` report the
 native release (`2.7.0`, `20700`, `20700`); `OpenH264.VERSION` is the binding
-version (`1.0.1-fixed.2.7.0`).
+version (`1.0.2-fixed.2.7.0`).
 
 ## Examples
 
