@@ -8,6 +8,7 @@
  */
 #include "openh264_kmp.h"
 
+#include <limits.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -65,6 +66,7 @@ static void ok_decoder_clear_frame(ok_decoder *decoder) {
   decoder->stride_y = 0;
   decoder->stride_u = 0;
   decoder->stride_v = 0;
+  decoder->pts = 0;
   decoder->planes[0] = NULL;
   decoder->planes[1] = NULL;
   decoder->planes[2] = NULL;
@@ -142,10 +144,13 @@ int ok_decoder_decode(ok_decoder *decoder, const uint8_t *annexb, int size, int6
   unsigned char *dst[3] = {NULL, NULL, NULL};
 
   DECODING_STATE state = decoder->dec->DecodeFrameNoDelay(annexb, size, dst, &info);
-  (void)state;
+  if ((state & (dsInvalidArgument | dsOutOfMemory)) != 0) {
+    ok_decoder_clear_frame(decoder);
+    return OK_ERROR;
+  }
 
   ok_decoder_capture(decoder, &info);
-  decoder->pts = pts;
+  decoder->pts = decoder->frame_ready ? pts : 0;
   return decoder->frame_ready ? OK_OK : OK_BUFFERED;
 }
 
@@ -233,16 +238,22 @@ const uint8_t *ok_decoder_frame_blob(ok_decoder *decoder, int *size) {
   if (size) *size = 0;
   if (!decoder || !decoder->frame_ready) return NULL;
 
-  int width = decoder->width;
-  int height = decoder->height;
-  int chroma_width = (width + 1) / 2;
-  int chroma_height = (height + 1) / 2;
-  int y_size = width * height;
-  int u_size = chroma_width * chroma_height;
-  int v_size = u_size;
-  int payload_size = y_size + u_size + v_size;
-  int total = OK_BLOB_HEADER + payload_size;
-  if (total <= OK_BLOB_HEADER) return NULL;
+  const int width = decoder->width;
+  const int height = decoder->height;
+  if (width <= 0 || height <= 0) return NULL;
+  const int chroma_width = (width + 1) / 2;
+  const int chroma_height = (height + 1) / 2;
+  const int64_t y_size_64 = (int64_t)width * (int64_t)height;
+  const int64_t u_size_64 = (int64_t)chroma_width * (int64_t)chroma_height;
+  const int64_t payload_size_64 = y_size_64 + u_size_64 * 2;
+  if (payload_size_64 <= 0 || payload_size_64 > (int64_t)INT_MAX - OK_BLOB_HEADER) {
+    return NULL;
+  }
+  const int y_size = (int)y_size_64;
+  const int u_size = (int)u_size_64;
+  const int v_size = u_size;
+  const int payload_size = (int)payload_size_64;
+  const int total = OK_BLOB_HEADER + payload_size;
   if (ok_blob_ensure(decoder, total) < 0) return NULL;
 
   uint8_t *blob = decoder->blob;

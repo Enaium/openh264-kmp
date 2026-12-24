@@ -171,6 +171,7 @@ private class CameraSource {
             val camera = system.defaultCamera(settings.lensFacing)
                 ?: system.cameras().firstOrNull()
             if (camera == null) {
+                close()
                 source = "no camera - synthetic test pattern"
                 return
             }
@@ -196,6 +197,7 @@ private class CameraSource {
             source = "${camera.name} ${session.format.width}x${session.format.height} " +
                 "@${session.format.frameRate}fps (${system.name})"
         } catch (t: Throwable) {
+            close()
             error = t.message ?: t.toString()
             source = "camera unavailable - synthetic test pattern"
         }
@@ -255,6 +257,7 @@ private class EncodeDecodeLoop {
             pumps++
             if (active.status == -1 || (usingPlatform && pumps > 60 && encodedFrames == 0L)) {
                 active.close()
+                usingPlatform = false
                 active = X264PlatformEncoder(frame.width, frame.height)
                 encoder = active
             }
